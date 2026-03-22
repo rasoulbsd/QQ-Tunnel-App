@@ -14,5 +14,19 @@
   "recv_query_type_int": 1,
   "chksum_pass": "",
   "packets_send_interval": 0.001,
-  "send_sock_numbers": 8192
+  "send_sock_numbers": 8192,
+  "spoofed_downlink": {
+    "enabled": false,
+    "spoof_ips_file": "spoof_ips.txt",
+    "rotation_strategy": "per_packet",
+    "rotation_interval_seconds": 60,
+    "client_ip": "",
+    "client_port": 19523,
+    "send_interval": 0.0
+  },
+  "spoofed_listen": {
+    "enabled": false,
+    "listen_ip": "0.0.0.0",
+    "listen_port": 19523
+  }
 }

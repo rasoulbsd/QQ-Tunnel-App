@@ -1,0 +1,30 @@
+{
+  "_comment": "QQ Client config — pairs with Hysteria 2 client on same machine",
+  "_architecture": "Hysteria2 Client -> QQ Client :10443 -> DNS tunnel -> QQ Server -> Hysteria2 Server",
+
+  "dns_ips": ["8.8.8.8"],
+  "send_interface_ip": "YOUR_CLIENT_IP",
+  "receive_interface_ip": "YOUR_CLIENT_IP",
+  "receive_port": 53,
+  "send_domain": "na.example.com",
+  "recv_domain": "nb.example.com",
+  "h_in_address": "127.0.0.1:10443",
+  "h_out_address": "",
+  "max_domain_len": 99,
+  "max_sub_len": 63,
+  "retries": 1,
+  "send_query_type_int": 1,
+  "recv_query_type_int": 1,
+  "chksum_pass": "your_shared_secret",
+  "packets_send_interval": 0.001,
+  "send_sock_numbers": 8192,
+
+  "spoofed_downlink": {
+    "enabled": false
+  },
+  "spoofed_listen": {
+    "enabled": true,
+    "listen_ip": "0.0.0.0",
+    "listen_port": 19523
+  }
+}

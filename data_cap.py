@@ -1,3 +1,4 @@
+import struct
 import sys
 import zlib
 
@@ -5,9 +6,32 @@ from utility.base32 import b32encode_nopad_lower, BASE32_LIST_LOWER, number_to_b
     BASE32_LOOKUP
 from utility.dns import insert_dots
 
+SPOOF_MAGIC = b"\x51\x51\x54\x4e"  # "QQTN"
+SPOOF_VERSION = 0x01
+SPOOF_HEADER_LEN = 14
+
 
 def get_crc32_bytes(data: bytes, chksum_pass: bytes) -> bytes:
     return zlib.crc32(data + chksum_pass).to_bytes(4, byteorder="big")
+
+
+def build_spoofed_packet(payload: bytes, seq: int, chksum_pass: bytes) -> bytes:
+    crc = get_crc32_bytes(payload, chksum_pass)
+    header = SPOOF_MAGIC + struct.pack("!BBI", SPOOF_VERSION, 0x00, seq) + crc
+    return header + payload
+
+
+def parse_spoofed_packet(data: bytes, chksum_pass: bytes):
+    if len(data) < SPOOF_HEADER_LEN:
+        return None
+    if data[:4] != SPOOF_MAGIC:
+        return None
+    seq = struct.unpack("!I", data[6:10])[0]
+    crc = data[10:14]
+    payload = data[14:]
+    if get_crc32_bytes(payload, chksum_pass) != crc:
+        return None
+    return seq, payload
 
 
 def compute_max_m(s: int, max_allowed: int) -> int:

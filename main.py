@@ -44,7 +44,8 @@ async def exact_sleep(delay: float):
             return
 
 
-with open(os.path.join(os.path.dirname(sys.argv[0]), "config.json")) as f:
+config_path = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(sys.argv[0]), "config.json")
+with open(config_path) as f:
     config = json.loads(f.read())
 
 packets_send_interval = config["packets_send_interval"]
@@ -54,14 +55,22 @@ if ((sys.platform == "win32") and (packets_send_interval < 0.1)) or (packets_sen
 else:
     PACKETS_SEND_SLEEP = asyncio.sleep
 
+dns_port = config.get("dns_port", 53)
+
 send_query_type_int = config["send_query_type_int"]
 recv_query_type_int = config["recv_query_type_int"]
 
+spoofed_dl_config = config.get("spoofed_downlink", {})
+spoofed_dl_enabled = spoofed_dl_config.get("enabled", False)
+spoofed_listen_config = config.get("spoofed_listen", {})
+spoofed_listen_enabled = spoofed_listen_config.get("enabled", False)
+
 send_interface_ip_str = config["send_interface_ip"]
 send_sock_list = []
-# ulimit -n 32768
-for _ in range(config["send_sock_numbers"]):
-    send_sock_list.append(create_v4_udp_dgram_socket(False, (send_interface_ip_str, 0)))
+if not spoofed_dl_enabled:
+    # ulimit -n 32768
+    for _ in range(config["send_sock_numbers"]):
+        send_sock_list.append(create_v4_udp_dgram_socket(False, (send_interface_ip_str, 0)))
 
 wan_receive_bind_addr = (config["receive_interface_ip"], int(config["receive_port"]))
 
@@ -85,9 +94,9 @@ send_domain_encode_qname = encode_qname(config["send_domain"].encode().lower())
 chunk_len = get_chunk_len(max_encoded_domain_len, len(send_domain_encode_qname), max_sub_len, DATA_OFFSET_WIDTH)
 
 use_fixed_h_addr = False
-last_h_addr = None
+last_h_addr_ref = [None]
 if config["h_out_address"]:
-    last_h_addr = (config["h_out_address"].rsplit(":", 1)[0], int(config["h_out_address"].rsplit(":", 1)[1]))
+    last_h_addr_ref[0] = (config["h_out_address"].rsplit(":", 1)[0], int(config["h_out_address"].rsplit(":", 1)[1]))
     use_fixed_h_addr = True
 
 
@@ -107,7 +116,7 @@ async def wan_send_from_queue(queue: asyncio.Queue):
             await PACKETS_SEND_SLEEP(packets_send_interval)
             send_sock_index, send_sock, data = send_socks_datas[i]
             try:
-                await loop.sock_sendto(send_sock, data, (send_ip_str, 53))
+                await loop.sock_sendto(send_sock, data, (send_ip_str, dns_port))
             except Exception as e:
                 print("wan_send_sock send error:", e, send_ip_str, send_sock)
                 send_sock.close()
@@ -127,7 +136,6 @@ async def wan_send_from_queue(queue: asyncio.Queue):
 async def h_recv():
     loop = asyncio.get_running_loop()
     global h_inbound_socket
-    global last_h_addr
     send_sock_index = random.randint(0, len(send_sock_list) - 1)
     query_id = random.randint(0, 65535)
     data_offset = random.randint(0, TOTAL_DATA_OFFSET_MINUS_ONE)
@@ -155,10 +163,10 @@ async def h_recv():
             continue
 
         if use_fixed_h_addr:
-            if addr_h != last_h_addr:
+            if addr_h != last_h_addr_ref[0]:
                 continue
-        elif last_h_addr != addr_h:
-            last_h_addr = addr_h
+        elif last_h_addr_ref[0] != addr_h:
+            last_h_addr_ref[0] = addr_h
             print("the received data is sent to:", addr_h)
 
         if not raw_data:
@@ -221,7 +229,7 @@ async def wan_recv():
             continue
 
         try:
-            if last_h_addr is None:
+            if last_h_addr_ref[0] is None:
                 raise ValueError("no last_h_addr")
             data_with_header = b"".join(all_labels[:-len_recv_domain_labels])
             if not data_with_header:
@@ -248,7 +256,7 @@ async def wan_recv():
                 else:
                     use_h_inbound_socket = h_inbound_socket
                     try:
-                        await loop.sock_sendto(use_h_inbound_socket, final_data, last_h_addr)
+                        await loop.sock_sendto(use_h_inbound_socket, final_data, last_h_addr_ref[0])
                     except Exception as e:
                         print("h_inbound_socket send error:", e)
                         use_h_inbound_socket.close()
@@ -281,13 +289,55 @@ async def wan_recv():
 
 async def main():
     wait_list = []
-    for _ in dns_ips:
-        queue = asyncio.Queue(maxsize=PACKETS_QUEUE_SIZE)
-        queues_list.append(queue)
-        wait_list.append(asyncio.create_task(wan_send_from_queue(queue)))
 
-    wait_list.append(asyncio.create_task(h_recv()))
+    if spoofed_dl_enabled:
+        # Server mode: spoofed sender replaces h_recv + DNS queues
+        from ip_rotation import IPRotator
+        from spoofed_sender import spoofed_send_loop
+        ip_rotator = IPRotator(
+            spoofed_dl_config["spoof_ips_file"],
+            spoofed_dl_config.get("rotation_strategy", "per_packet"),
+            spoofed_dl_config.get("rotation_interval_seconds", 60.0),
+        )
+        wait_list.append(asyncio.create_task(spoofed_send_loop(
+            h_inbound_socket,
+            h_inbound_bind_addr,
+            use_fixed_h_addr,
+            last_h_addr_ref,
+            chksum_pass,
+            ip_rotator,
+            spoofed_dl_config["client_ip"],
+            spoofed_dl_config.get("client_port", 19523),
+            spoofed_dl_config.get("send_interval", 0.0),
+            create_v4_udp_dgram_socket,
+            spoofed_dl_config.get("test_mode", False),
+        )))
+        print("spoofed downlink enabled")
+    else:
+        # Original DNS send path
+        for _ in dns_ips:
+            queue = asyncio.Queue(maxsize=PACKETS_QUEUE_SIZE)
+            queues_list.append(queue)
+            wait_list.append(asyncio.create_task(wan_send_from_queue(queue)))
+        wait_list.append(asyncio.create_task(h_recv()))
+
+    # DNS receiver always runs (handles inbound DNS queries)
     wait_list.append(asyncio.create_task(wan_recv()))
+
+    if spoofed_listen_enabled:
+        # Client mode: listen for spoofed UDP packets
+        from spoofed_receiver import spoofed_recv_loop
+        wait_list.append(asyncio.create_task(spoofed_recv_loop(
+            spoofed_listen_config.get("listen_ip", "0.0.0.0"),
+            spoofed_listen_config.get("listen_port", 19523),
+            h_inbound_socket,
+            h_inbound_bind_addr,
+            last_h_addr_ref,
+            chksum_pass,
+            create_v4_udp_dgram_socket,
+        )))
+        print("spoofed listener enabled")
+
     print("started...")
     await asyncio.wait(wait_list, return_when=asyncio.FIRST_COMPLETED)
 

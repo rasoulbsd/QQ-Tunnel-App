@@ -1,0 +1,26 @@
+# Hysteria 2 Client Config
+# Connects to QQ tunnel's local endpoint which forwards to the server
+#
+# Architecture:
+#   [Apps] -> [SOCKS5 :1080 / HTTP :8080] -> [Hysteria2 Client]
+#                                                   |
+#                                              UDP to 127.0.0.1:10443
+#                                                   |
+#                                              [QQ Client h_inbound :10443]
+#                                                   |
+#                                              DNS tunnel / Spoofed
+#                                                   |
+#                                              [QQ Server] -> [Hysteria2 Server]
+
+server: 127.0.0.1:10443
+
+auth: change_me_to_a_strong_password
+
+tls:
+  insecure: true  # Required for self-signed certs. Use proper certs in production.
+
+socks5:
+  listen: 127.0.0.1:1080
+
+http:
+  listen: 127.0.0.1:8080

@@ -1,0 +1,35 @@
+{
+  "_comment": "QQ Server config — pairs with Hysteria 2 server on same machine",
+  "_architecture": "DNS/Spoofed <-> QQ Server :53 <-> h_inbound :10443 <-> Hysteria2 :4443 <-> Internet",
+
+  "dns_ips": [],
+  "send_interface_ip": "YOUR_SERVER_IP",
+  "receive_interface_ip": "YOUR_SERVER_IP",
+  "receive_port": 53,
+  "send_domain": "nb.example.com",
+  "recv_domain": "na.example.com",
+  "h_in_address": "127.0.0.1:10443",
+  "h_out_address": "127.0.0.1:4443",
+  "max_domain_len": 99,
+  "max_sub_len": 63,
+  "retries": 1,
+  "send_query_type_int": 1,
+  "recv_query_type_int": 1,
+  "chksum_pass": "your_shared_secret",
+  "packets_send_interval": 0.001,
+  "send_sock_numbers": 8192,
+
+  "spoofed_downlink": {
+    "enabled": true,
+    "spoof_ips_file": "spoof_ips.txt",
+    "rotation_strategy": "per_packet",
+    "rotation_interval_seconds": 60,
+    "client_ip": "CLIENT_PUBLIC_IP",
+    "client_port": 19523,
+    "send_interval": 0.0,
+    "test_mode": false
+  },
+  "spoofed_listen": {
+    "enabled": false
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "dns_ips": [],
+  "dns_port": 53,
+  "send_interface_ip": "127.0.0.1",
+  "receive_interface_ip": "127.0.0.1",
+  "receive_port": 5354,
+  "send_domain": "down.local.test",
+  "recv_domain": "up.local.test",
+  "h_in_address": "127.0.0.1:10444",
+  "h_out_address": "127.0.0.1:4443",
+  "max_domain_len": 253,
+  "max_sub_len": 63,
+  "retries": 0,
+  "send_query_type_int": 1,
+  "recv_query_type_int": 1,
+  "chksum_pass": "local_test_secret",
+  "packets_send_interval": 0.001,
+  "send_sock_numbers": 1,
+  "spoofed_downlink": {
+    "enabled": true,
+    "spoof_ips_file": "local_spoof_ips.txt",
+    "rotation_strategy": "per_packet",
+    "rotation_interval_seconds": 60,
+    "client_ip": "127.0.0.1",
+    "client_port": 19523,
+    "send_interval": 0.0,
+    "test_mode": true
+  },
+  "spoofed_listen": {
+    "enabled": false
+  }
+}

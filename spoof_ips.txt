@@ -1,0 +1,8 @@
+// Spoofable source IPs for downlink
+// Format: IP per line, comments after //
+// These IPs must be routable from your server's network (no BCP38 filtering)
+
+// Example IPs (replace with your own)
+// 203.0.113.1 // example spoofable IP 1
+// 203.0.113.2 // example spoofable IP 2
+// 198.51.100.10 // example spoofable IP 3

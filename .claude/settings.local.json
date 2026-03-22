@@ -1,0 +1,15 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(python -c \"import ast; ast.parse\\(open\\(''main.py''\\).read\\(\\)\\); print\\(''main.py OK''\\)\")",
+      "Bash(python -c \"import ast; ast.parse\\(open\\(''data_cap.py''\\).read\\(\\)\\); print\\(''data_cap.py OK''\\)\")",
+      "Bash(python -c \"import ast; ast.parse\\(open\\(''ip_rotation.py''\\).read\\(\\)\\); print\\(''ip_rotation.py OK''\\)\")",
+      "Bash(python -c \"import ast; ast.parse\\(open\\(''spoofed_sender.py''\\).read\\(\\)\\); print\\(''spoofed_sender.py OK''\\)\")",
+      "Bash(python -c \"import ast; ast.parse\\(open\\(''spoofed_receiver.py''\\).read\\(\\)\\); print\\(''spoofed_receiver.py OK''\\)\")",
+      "Bash(python -c \"import ast; ast.parse\\(open\\(''utility/raw_socket.py''\\).read\\(\\)\\); print\\(''raw_socket.py OK''\\)\")",
+      "Bash(python generate_cert.py)",
+      "Bash(python download.py)",
+      "Bash(C:/Users/rasoo/Desktop/Github/QQ-Tunnel-App/hysteria/hysteria.exe version:*)"
+    ]
+  }
+}
